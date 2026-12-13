@@ -1,0 +1,26 @@
+# Dependencies and build output
+.venv/
+node_modules/
+dist/
+__pycache__/
+.ruff_cache/
+.coverage
+coverage/
+
+# Secrets
+.env
+
+# Test output
+frontend/e2e/results/
+frontend/e2e/screenshots/
+
+.DS_Store
+
+# Private notes
+BRIEF.md
+WALKTHROUGH.md
+LOOM_SCRIPT.md
+START-HERE.md
+
+.vercel/
+.vercel
