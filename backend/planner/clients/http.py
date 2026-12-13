@@ -31,7 +31,8 @@ def get_json(service: str, url: str, params: dict, timeout: float = 30) -> tuple
             )
         return response.status_code, response.json()
     except requests.RequestException as error:  # also covers a body that is not JSON
-        logger.warning("%s request failed: %s", service, error)
+        # Not the error's text: it holds the full URL, with the places the user typed.
+        logger.warning("%s request failed: %s", service, type(error).__name__)
         raise UpstreamError(
             "upstream_failed", f"Could not reach the {service} service. Try again shortly."
         ) from error

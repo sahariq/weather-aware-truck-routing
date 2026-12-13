@@ -131,7 +131,7 @@ window on the same computer, not a real phone.
 
 The live copy runs on Vercel: the page is served as static files and `api/index.py` runs Django for
 `/api`. `vercel.json` holds the setup, and `requirements.txt` is exported from `backend/uv.lock`. Set
-`DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and `DJANGO_HTTPS=true`, then run `vercel deploy --prod`.
+`DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_HTTPS=true` and `TRUSTED_PROXIES=1`, then run `vercel deploy --prod`.
 Vercel can start more than one copy of the API, so there the cache and the one-request-a-second limit
 apply to each copy. To check a deployed copy: `BASE_URL=https://... LIVE=1 npx playwright test`.
 
@@ -144,7 +144,8 @@ docker build -t truck-routing .
 docker run -p 8000:8000 -e DJANGO_SECRET_KEY=change-me truck-routing
 ```
 
-On a host, set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` (your domain) and `DJANGO_HTTPS=true`. The
+On a host, set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` (your domain), `DJANGO_HTTPS=true` and
+`TRUSTED_PROXIES` (how many proxies the host puts in front, usually 1, so limits count per visitor). The
 container listens on `PORT` if the host sets it, and `/api/health` is the health check. Keep one
 instance: the cache and the one-request-a-second limit live in memory. Open-Meteo counts requests
 per IP address, so on a shared host other people's use can trigger its "busy" message.

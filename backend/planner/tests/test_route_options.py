@@ -2,7 +2,7 @@ from django.core.cache import cache
 from django.test import SimpleTestCase
 
 from planner.errors import PlanError, UpstreamError
-from planner.geo import interpolate
+from planner.geo import interpolate, resample
 from planner.route_options import (
     find_route_options,
     is_real_option,
@@ -109,6 +109,29 @@ class SimilarityTests(SimpleTestCase):
         self.assertIsNone(spur_start(bent(0.8)))
 
     def test_points_go_to_both_sides(self):
-        left, right = point_beside(DIRECT.path, 0.5, 0.15), point_beside(DIRECT.path, 0.5, -0.15)
+        left, right = point_beside(DIRECT, 0.5, 0.15), point_beside(DIRECT, 0.5, -0.15)
         self.assertGreater(left[1], 40.2)
         self.assertLess(right[1], 39.8)
+
+
+class DegenerateRoutes(SimpleTestCase):
+    """Shapes that would otherwise ask for endless points."""
+
+    def setUp(self):
+        cache.clear()
+
+    def test_both_ends_on_the_same_spot_is_refused(self):
+        client = ScriptedRouting([make_route([START, START])])
+        with self.assertRaises(PlanError) as caught:
+            find_route_options(client, START, END)
+        self.assertEqual(caught.exception.code, "same_place")
+        self.assertEqual(client.calls, 1)
+
+    def test_long_loop_back_to_the_start_still_gets_a_point(self):
+        loop = make_route([START, END, START])
+        self.assertEqual(len(point_beside(loop, 0.5, 0.15)), 2)
+
+    def test_spacing_must_be_positive(self):
+        for spacing in (0, -1):
+            with self.subTest(spacing), self.assertRaises(ValueError):
+                resample([START, END], spacing)

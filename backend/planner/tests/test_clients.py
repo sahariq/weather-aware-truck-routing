@@ -207,3 +207,15 @@ class PhotonTests(SimpleTestCase):
                 "Calgary, Alberta, CA",
             ],
         )
+
+    def test_failure_log_leaves_out_what_the_user_searched(self):
+        cache.clear()
+        error = requests.ConnectionError("https://photon.example/api/?q=12+Secret+Street")
+        with (
+            patch(GET, side_effect=error),
+            self.assertLogs("planner.clients.http", "WARNING") as logs,
+            self.assertRaises(UpstreamError),
+        ):
+            PhotonClient().search("12 Secret Street")
+        self.assertNotIn("Secret", "".join(logs.output))
+        self.assertIn("ConnectionError", logs.output[0])

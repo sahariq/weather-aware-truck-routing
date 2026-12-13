@@ -55,6 +55,8 @@ def _distance_to_segment(p: Point, a: Point, b: Point) -> float:
 
 def resample(path: list[Point], spacing_miles: float) -> list[Point]:
     """Points at an even spacing along a path, plus its two ends."""
+    if spacing_miles <= 0:
+        raise ValueError("spacing_miles must be more than 0")
     points, until_next = [path[0]], spacing_miles
     for a, b in zip(path, path[1:], strict=False):
         length, position = distance_miles(a, b), 0.0

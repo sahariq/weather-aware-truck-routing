@@ -61,6 +61,9 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "planner.views.api_exception_handler",
+    # How many proxies in front of the app can be trusted to report the visitor's address. With 0
+    # the connection's own address is used, so a made-up X-Forwarded-For cannot dodge the limits.
+    "NUM_PROXIES": int(os.environ.get("TRUSTED_PROXIES", "0")),
     # Protects the free upstream APIs from a runaway client.
     "DEFAULT_THROTTLE_RATES": {"plan": "20/min", "lookup": "120/min"},
 }

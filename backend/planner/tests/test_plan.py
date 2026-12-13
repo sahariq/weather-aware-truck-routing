@@ -213,3 +213,15 @@ class ApiTests(SimpleTestCase):
         response = self.post()
         self.assertEqual(response.status_code, 429)
         self.assertEqual(response.json()["error"]["code"], "throttled")
+
+    def test_a_made_up_address_does_not_dodge_the_limit(self):
+        statuses = [
+            self.client.post(
+                "/api/plan",
+                {},
+                content_type="application/json",
+                headers={"X-Forwarded-For": f"10.0.0.{number}"},
+            ).status_code
+            for number in range(21)
+        ]
+        self.assertEqual(statuses, [400] * 20 + [429])

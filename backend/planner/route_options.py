@@ -12,9 +12,10 @@ from django.core.cache import cache
 from .clients import RoutingClient
 from .clients.osrm import RoadRoute
 from .errors import PlanError
-from .geo import Point, distance_miles, resample
+from .geo import Point, resample
 
 WANTED_ROUTES = 3
+MIN_TRIP_MILES = 1.0
 MAX_SHARED = 0.75  # reject a route that shares more than this with one we already have
 MAX_TIME_RATIO = 1.5  # reject a route that takes over 1.5 times as long as the fastest
 MAX_BACKTRACK_MILES = 1.0  # reject a route that drives in and back out to reach our point
@@ -43,6 +44,11 @@ def find_route_options(client: RoutingClient, origin: Point, destination: Point)
 
     offered = sorted(client.routes([origin, destination]), key=lambda r: r.total_seconds)
     fastest, *others = offered
+    if fastest.total_miles < MIN_TRIP_MILES:
+        # Two places over a mile apart, such as both ends of a lake, can share one nearest road.
+        raise PlanError(
+            "same_place", "Both places are on the same stretch of road.", field="destination"
+        )
     options = [fastest]
     for route in others:
         if len(options) < WANTED_ROUTES and is_real_option(route, options):
@@ -52,7 +58,7 @@ def find_route_options(client: RoutingClient, origin: Point, destination: Point)
     for along, aside in VIA_POINTS:
         if len(options) == WANTED_ROUTES:
             break
-        via = point_beside(fastest.path, along, aside)
+        via = point_beside(fastest, along, aside)
         try:
             route = _route_through(client, origin, via, destination)
         except PlanError as error:
@@ -117,9 +123,10 @@ def spur_start(route: RoadRoute) -> Point | None:
     return points[min(repeats)]
 
 
-def point_beside(path: list[Point], along: float, aside: float) -> Point:
-    """A point level with `along` (0 to 1) of the path, moved sideways from the trip's direction."""
-    points = resample(path, distance_miles(path[0], path[-1]) / 100)
+def point_beside(route: RoadRoute, along: float, aside: float) -> Point:
+    """A point level with `along` (0 to 1) of the route, moved sideways from its direction."""
+    path = route.path
+    points = resample(path, route.total_miles / 100)
     lon, lat = points[int(along * (len(points) - 1))]
     (lon1, lat1), (lon2, lat2) = path[0], path[-1]
     squash = math.cos(math.radians(lat))  # a degree of longitude is shorter than one of latitude
