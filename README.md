@@ -9,7 +9,7 @@ applies the wind, rain, snow and load rules, and says which route to take and wh
 ![New York to Boston: three routes, their risk, and the weather map](docs/screenshot.png)
 
 Django and Django REST Framework serve the API. React, TypeScript, Vite and MapLibre draw the page.
-There is no database and no API key to get. Built with help from AI coding tools.
+There is no database and no API key to get.
 
 ## Run it
 
